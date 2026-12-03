@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -59,6 +60,25 @@ namespace PttFilter
 		std::wstring author;  // Empty when the reader opened past the header.
 		int first = 0, last = 0;
 		bool board = false;   // Inside a board list or one of its articles.
+		// Article line where comments begin (0 = not seen). Comments always
+		// follow the end-of-article metadata, so this survives paging.
+		int comments = 0;
+		// Comment rows seen in this article, by article line. A row is reused
+		// only while its text is unchanged, e.g. after scrolling its first row
+		// (with the commenter ID) off the screen.
+		struct CommentRow { std::wstring row; int head; std::wstring text; };
+		std::map<int, CommentRow> commentRows;
+		std::map<int, std::wstring> commenters;  // first line -> ID ("" if unknown)
+		bool commentsByMetadata = false;  // comments came from "※ 發信站/文章網址"
+		std::wstring heading;  // header rows, to tell articles apart at line 1
+
+		void ForgetComments()
+		{
+			comments = 0;
+			commentsByMetadata = false;
+			commentRows.clear();
+			commenters.clear();
+		}
 	};
 
 	struct Settings

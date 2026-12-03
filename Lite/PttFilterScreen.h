@@ -1,6 +1,7 @@
 ﻿#pragma once
 #include "PttFilter.h"
 #include "PttWraps.h"
+#include <initializer_list>
 #include <regex>
 #include <string_view>
 
@@ -79,6 +80,34 @@ namespace PttFilter
 		Mark(spans, SkipPadding(row, m.length(1)), end, effect);
 	}
 
+	// Start of the date / time / floor / IP run that ends row[from, end of text),
+	// or the end of text when there is none. A run of bare numbers alone is
+	// not metadata ("給 5 分"), but a number may precede or follow a date.
+	inline size_t TrailingMeta(const std::wstring& row, size_t from)
+	{
+		static const std::wregex meta(LR"((?:[0-9]{1,4}/[0-9]{1,2}(?:/[0-9]{1,4})?|[0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?|[0-9]{1,3}(?:\.[0-9]{1,3}){3}|\[?~?#?[0-9]+(?:樓|F)?\]?))");
+		const size_t end = EndOfText(row);
+		std::vector<std::pair<size_t, bool>> run;  // token start, digits only
+		size_t e = end;
+		while (e > from)
+		{
+			const auto space = row.find_last_of(L' ', e - 1);
+			const size_t b = space == row.npos || space < from ? from : space + 1;
+			if (b == from && b != 0 && row[b - 1] != L' ') break;  // glued to the field before
+			const std::wstring token = row.substr(b, e - b);
+			if (!std::regex_match(token, meta)) break;
+			run.push_back({b, token.find_first_not_of(L"0123456789") == token.npos});
+			if (b == from) break;
+			e = row.find_last_not_of(L' ', b - 1);
+			if (e == row.npos || e < from) break;
+			++e;
+		}
+		for (auto it = run.rbegin(); it != run.rend(); ++it)
+			if (!it->second) return it->first;
+		return end;
+	}
+
+	// Classic rows: "推 ID: text   11/24 10:00".
 	inline bool MaskComment(const Settings& settings, const std::wstring& row, std::vector<Span>& spans)
 	{
 		if (row.size() < 2 || row[1] != L' ' || (row[0] != L'推' && row[0] != L'噓' && row[0] != L'→')) return false;
@@ -87,25 +116,88 @@ namespace PttFilter
 		if (!std::regex_match(row, m, comment)) return true; // Unrecognized comment fields stay visible.
 		Effect effect = Strongest(settings, Field::Author, Scope::Comment, m[1]);
 		const size_t begin = m.position(2);
-		size_t end = EndOfText(row);
-		static const std::wregex stamp(LR"( +[0-9]{2}/[0-9]{2} +[0-9]{2}:[0-9]{2} *$)");
-		std::wsmatch time;
-		if (std::regex_search(row, time, stamp)) end = time.position();
+		const size_t end = (std::max)(begin, TrailingMeta(row, begin));
 		if (begin < end)
 			effect = (std::max)(effect, Strongest(settings, Field::Text, Scope::Comment, row.substr(begin, end - begin)));
 		Mark(spans, m.position(1), end, effect);  // ID and text; the symbol and time stay visible.
 		return true;
 	}
 
-	inline bool ArticleMetadata(const std::wstring& row)
+	// Fields of one comment row: the commenter ID and the comment text.
+	struct CommentFields
 	{
-		if (row.empty()) return false;
-		if (row.front() == L'─') return row.find_first_not_of(L"─ ") == row.npos;
-		if (row.front() != L'※') return false;
+		size_t idBegin = 0, idEnd = 0, textBegin = 0, textEnd = 0;
+		bool strong = false;  // Recognizable outside the comment area.
+	};
+
+	// First row of a comment in the comment-system readers (PTT2 2026/11/28,
+	// PTT1 2027/01/09): the ID, then the date, time and floor on the right in
+	// gray, which narrow screens shorten or drop. Layouts that keep the text
+	// on the same row are accepted as "ID: text".
+	inline bool CommentHead(const std::wstring& row, CommentFields& f)
+	{
+		static const std::wregex head(LR"(^ {0,2}\*?([A-Za-z][A-Za-z0-9]{1,11})(?=$| |[:：]))");
+		std::wsmatch m;
+		if (!std::regex_search(row, m, head)) return false;
+		f.idBegin = m.position(1);
+		f.idEnd = f.idBegin + m.length(1);
+		const size_t end = EndOfText(row), after = SkipPadding(row, f.idEnd);
+		const size_t meta = TrailingMeta(row, after);
+		if (after < end && (row[after] == L':' || row[after] == L'：'))
+		{
+			f.textBegin = SkipPadding(row, after + 1);
+			f.textEnd = (std::max)(f.textBegin, meta);
+			f.strong = meta < end;
+			return true;
+		}
+		f.textBegin = f.textEnd = f.idEnd;
+		f.strong = after < end && after == meta && after - f.idEnd >= 2;
+		return after >= end || after == meta;  // Anything else is ordinary text.
+	}
+
+	// Plain-text reader rows (the reader's "\" mode), RS not drawn:
+	//   [*][-|!]ID|[~]No|MM/DD/YYYY HH:MM|[ip]|text   and   +[*]ID|text
+	inline bool RawComment(const std::wstring& row, CommentFields& f, bool& more)
+	{
+		static const std::wregex raw(LR"(^\x1e?(\+?)\*?[-!]?([A-Za-z][A-Za-z0-9]{1,11})\|)");
+		std::wsmatch m;
+		if (!std::regex_search(row, m, raw)) return false;
+		more = m.length(1) > 0;
+		f.idBegin = m.position(2);
+		f.idEnd = f.idBegin + m.length(2);
+		size_t text = f.idEnd + 1;
+		if (!more)
+			for (int n = 0; n < 3; ++n)
+			{
+				const auto bar = row.find(L'|', text);
+				if (bar == row.npos) return false;
+				text = bar + 1;
+			}
+		f.textBegin = text;
+		f.textEnd = (std::max)(text, EndOfText(row));
+		f.strong = true;
+		return true;
+	}
+
+	inline bool MetadataLabel(const std::wstring& row, std::initializer_list<std::wstring_view> labels)
+	{
+		if (row.empty() || row.front() != L'※') return false;
 		const auto begin = SkipPadding(row, 1);
-		for (const std::wstring_view label : {L"發信站:", L"文章網址:", L"編輯:", L"轉錄者:"})
+		for (const auto label : labels)
 			if (row.compare(begin, label.size(), label) == 0) return true;
 		return false;
+	}
+
+	inline bool ArticleMetadata(const std::wstring& row)
+	{
+		if (!row.empty() && row.front() == L'─') return row.find_first_not_of(L"─ ") == row.npos;
+		return MetadataLabel(row, {L"發信站:", L"文章網址:", L"編輯:", L"轉錄者:"});
+	}
+
+	// Comments follow these rows at the end of the article text.
+	inline bool EndOfArticle(const std::wstring& row)
+	{
+		return MetadataLabel(row, {L"發信站:", L"文章網址:"});
 	}
 
 	inline Masks Analyze(const Settings& settings, const std::vector<std::wstring>& rows,
@@ -137,7 +229,14 @@ namespace PttFilter
 			std::regex_match(rows[0], by, byline) &&
 			rows[1].find(L"標題") == SkipPadding(rows[1], 0) && rows[2].find(L"時間") == SkipPadding(rows[2], 0);
 		if (last < first) { article = {}; return masks; }
-		if (header) { article.author = by[1]; article.board = true; }
+		if (header)
+		{
+			article.author = by[1];
+			article.board = true;
+			// Line numbers restart with every article, e.g. after "]" or "+".
+			const auto heading = rows[0] + rows[1] + rows[2];
+			if (article.heading != heading) { article.ForgetComments(); article.heading = heading; }
+		}
 		// Page one without a board header is mail or another reader. Later
 		// pages, including jumps to the end, stay in the article opened from
 		// a board list even when its header was never on screen.
@@ -177,9 +276,85 @@ namespace PttFilter
 			if (rows[y].find(L"時間") != SkipPadding(rows[y], 0)) { article = {}; return masks; }
 			++y;
 		}
+		// Comment rows on this screen; masks need the whole comment first.
+		struct Visible { size_t y; int head; CommentFields fields; };
+		std::vector<Visible> visible;
+		int head = 0;        // Article line of the current comment's first row.
+		size_t headIndent = 0;
+		auto add = [&](size_t y, int owner, const CommentFields& f) {
+			visible.push_back({y, owner, f});
+			article.commentRows[first + int(y)] = {rows[y], owner, rows[y].substr(f.textBegin, f.textEnd - f.textBegin)};
+		};
+		auto startComment = [&](int line, const std::wstring& id, size_t indent) {
+			head = line;
+			headIndent = indent;
+			article.commenters[line] = id;
+		};
 		while (y < footer)
 		{
-			if (MaskComment(settings, rows[y], masks[y]) || ArticleMetadata(rows[y])) { ++y; continue; }
+			const int line = first + int(y);
+			const auto& row = rows[y];
+			const bool area = article.comments && line >= article.comments;
+			if (MaskComment(settings, row, masks[y])) { head = 0; ++y; continue; }
+			if (ArticleMetadata(row))
+			{
+				if (EndOfArticle(row) && (!article.commentsByMetadata || line + 1 > article.comments))
+				{
+					article.comments = line + 1;
+					article.commentsByMetadata = true;
+				}
+				head = 0; ++y; continue;
+			}
+			CommentFields f;
+			bool more = false;
+			if (RawComment(row, f, more))
+			{
+				const auto id = row.substr(f.idBegin, f.idEnd - f.idBegin);
+				if (!more || !head || !SameText(article.commenters[head], id)) startComment(line, id, f.idBegin);
+				add(y, head, f); ++y; continue;
+			}
+			const size_t indent = SkipPadding(row, 0);
+			if (indent == row.size())
+			{
+				// Blank rows may separate lines of one comment.
+				if (!area) head = 0;
+				++y; continue;
+			}
+			const bool isHead = CommentHead(row, f);
+			if (isHead && f.strong)
+			{
+				if (!article.comments || (!article.commentsByMetadata && line < article.comments))
+					article.comments = line;
+				startComment(line, row.substr(f.idBegin, f.idEnd - f.idBegin), f.idBegin);
+				add(y, head, f); ++y; continue;
+			}
+			CommentFields text;
+			text.idBegin = text.idEnd = text.textBegin = indent;
+			text.textEnd = EndOfText(row);
+			// Indented rows continue the comment above, also when its first
+			// row has scrolled off the screen.
+			if (head && indent > headIndent) { add(y, head, text); ++y; continue; }
+			const auto seen = article.commentRows.find(line);
+			if (seen != article.commentRows.end() && seen->second.row == row && article.commenters.count(seen->second.head))
+			{
+				head = seen->second.head;
+				const bool first_row = head == line;
+				headIndent = first_row ? f.idBegin : (indent ? indent - 1 : 0);
+				add(y, head, first_row && isHead ? f : text); ++y; continue;
+			}
+			if (area)
+			{
+				if (isHead)
+				{
+					startComment(line, row.substr(f.idBegin, f.idEnd - f.idBegin), f.idBegin);
+					add(y, head, f); ++y; continue;
+				}
+				// An unrecognized row in the comment area: a comment by an
+				// unknown commenter. Keywords still apply, author rules do not.
+				startComment(line, L"", indent ? indent - 1 : 0);
+				add(y, head, text); ++y; continue;
+			}
+			head = 0;
 			const size_t start = y;
 			std::wstring paragraph;
 			std::vector<size_t> offsets;
@@ -206,6 +381,24 @@ namespace PttFilter
 							(std::min)(pos + length, offsets[n + 1]) - offsets[n], effect);
 					}
 				});
+		}
+		std::map<int, Effect> effects;
+		for (const auto& v : visible)
+		{
+			if (effects.count(v.head)) continue;
+			const auto& id = article.commenters[v.head];
+			Effect effect = id.empty() ? Effect::None : Strongest(settings, Field::Author, Scope::Comment, id);
+			std::wstring text;
+			for (auto it = article.commentRows.lower_bound(v.head); it != article.commentRows.end() && it->second.head == v.head; ++it)
+				if (!it->second.text.empty()) { if (!text.empty()) text += L'\n'; text += it->second.text; }
+			effects[v.head] = (std::max)(effect, Strongest(settings, Field::Text, Scope::Comment, text));
+		}
+		for (const auto& v : visible)
+		{
+			// The ID and the text; the date, time and floor stay visible.
+			const auto effect = effects[v.head];
+			Mark(masks[v.y], v.fields.idBegin, v.fields.idEnd, effect);
+			Mark(masks[v.y], v.fields.textBegin, v.fields.textEnd, effect);
 		}
 		return masks;
 	}

@@ -146,6 +146,79 @@ int RunPttFilterTests()
 	masks = Analyze(k, rows, kw, 1, 8, fresh);
 	check(at(3,L"前言")==Effect::Stars && at(4,L"AAA")==Effect::Stars && at(5,L"BBB")==Effect::Stars, "line extent");
 
+	// Comment system (PTT2 2026/11/28, PTT1 2027/01/09): the first row holds the
+	// ID with the date, time and floor on the right; text rows are indented.
+	// These rows follow the announcement text, not captured screens.
+	Settings c;
+	c.rules = {{Kind::Author, L"Dave", Scope::All}, {Kind::Author, L"Bob", Scope::Comment, Choice::Hide},
+		{Kind::Keyword, L"暴雷", Scope::Comment, Choice::Hide}, {Kind::Keyword, L"正文字", Scope::Body}};
+	rows = {L" 作者  Dave (n)                                 看板  Test", L" 標題  [分類] 標題", L" 時間  12/03",
+		L"正文字", L"--", L"※ 發信站: 批踢踢實業坊(ptt.cc), 來自: 1.2.3.4 (臺灣)",
+		L"※ 文章網址: https://www.ptt.cc/bbs/Test/M.1.A.B.html",
+		L"bob                                          12/03 10:00  1", L"    第一行", L"",
+		L"    ok", L"Other                                        12/03 10:01  2", L"    沒事",
+		L"Carol                                        12/03 10:02 [~3]", L"    內有暴雷", L"    第二行",
+		L"Dave                                         12/03 10:03  4", L"    原PO回應",
+		L"瀏覽 第 1/2 頁 (50%) 目前顯示: 第 1~17 行"};
+	Article fresh2;
+	masks = Analyze(c, rows, {}, 1, 17, fresh2);
+	check(at(0,L"Dave")==Effect::Stars && at(3,L"正文")==Effect::Stars, "author rule masks the header and body");
+	check(masks[5].empty() && masks[6].empty() && fresh2.comments == 8, "end-of-article metadata starts comments");
+	check(at(7,L"bob")==Effect::Hide && at(7,L"12/03")==Effect::None && at(7,L"10:00")==Effect::None &&
+		at(8,L"第一行")==Effect::Hide && at(10,L"ok")==Effect::Hide, "commenter ID covers indented and one-word rows");
+	check(masks[11].empty() && masks[12].empty(), "other comments stay visible despite the author rule");
+	check(at(13,L"Carol")==Effect::Hide && at(13,L"[~3]")==Effect::None && at(15,L"第二行")==Effect::Hide,
+		"a keyword masks the whole multi-line comment");
+	check(at(16,L"Dave")==Effect::Stars && at(17,L"原PO")==Effect::Stars, "commenter rule for the original poster");
+	// Scroll down: the comment's first row is gone, its text rows remain.
+	std::vector<std::wstring> later(rows.begin() + 8, rows.end() - 1);
+	later.push_back(L"瀏覽 第 2/2 頁 (100%) 目前顯示: 第 9~18 行");
+	masks = Analyze(c, later, {}, 9, 18, fresh2);
+	auto atLater = [&](int y, const wchar_t* what) {
+		const auto pos = later[y].find(what);
+		Effect result = Effect::None;
+		for (auto span : masks[y]) if (span.begin <= pos && pos < span.end && span.effect > result) result = span.effect;
+		return result;
+	};
+	check(atLater(0,L"第一行")==Effect::Hide && atLater(2,L"ok")==Effect::Hide && masks[4].empty() &&
+		atLater(7,L"第二行")==Effect::Hide, "scrolled comments keep their commenter");
+	// Jumping to the end: no metadata seen, the dated first row identifies comments.
+	std::vector<std::wstring> jump = {L"    沒事", L"bob                                          12/03 10:05  9",
+		L"    內容", L"Zed", L"    暴雷", L"瀏覽 第 9/9 頁 (100%) 目前顯示: 第 200~204 行"};
+	Article jumped;
+	jumped.board = true;
+	masks = Analyze(c, jump, {}, 200, 204, jumped);
+	auto atJump = [&](int y, const wchar_t* what) {
+		const auto pos = jump[y].find(what);
+		Effect result = Effect::None;
+		for (auto span : masks[y]) if (span.begin <= pos && pos < span.end && span.effect > result) result = span.effect;
+		return result;
+	};
+	check(masks[0].empty() && atJump(1,L"bob")==Effect::Hide && atJump(2,L"內容")==Effect::Hide,
+		"dated first row outside a known comment area");
+	check(atJump(3,L"Zed")==Effect::Hide && atJump(4,L"暴雷")==Effect::Hide, "first row without a date after a comment");
+	// A new article reuses line numbers; earlier comment rows must not leak.
+	auto next = rows;
+	next[0] = L" 作者  Eve (n)                                  看板  Test";
+	next[8] = L"    第一行";
+	next[7] = L"內文第七行";
+	next[5] = L"內文"; next[6] = L"內文";
+	masks = Analyze(c, next, {}, 1, 17, fresh2);
+	check(masks[8].empty() && fresh2.author == L"Eve", "another article forgets the comments");
+	// Plain-text reader rows ("\"): RS is not drawn by the terminal.
+	std::vector<Span> raw;
+	CommentFields fields;
+	bool more = false;
+	const std::wstring rawHead = L"*bob|~3|12/03/2026 10:00|1.2.3.4|有暴雷";
+	check(RawComment(rawHead, fields, more) && !more && rawHead.substr(fields.idBegin, fields.idEnd - fields.idBegin) == L"bob" &&
+		rawHead.substr(fields.textBegin) == L"有暴雷", "plain-text first row");
+	const std::wstring rawMore = L"\x1e+bob|下一行";
+	check(RawComment(rawMore, fields, more) && more && rawMore.substr(fields.textBegin) == L"下一行", "plain-text next row");
+	check(TrailingMeta(L"給 5 分", 0) == 5 && TrailingMeta(L"x 12/03 10:00 5", 0) == 2 &&
+		TrailingMeta(L"x 1.2.3.4 12/03 10:00", 0) == 2, "trailing date, floor and IP");
+	check(!CommentHead(L"Hello world", fields) && CommentHead(L"Hello", fields) && !fields.strong &&
+		CommentHead(L"ab  12/03 10:00", fields) && fields.strong, "comment first rows");
+
 	check(ValidAuthor(L"abc123") && !ValidAuthor(L"1abc") && !ValidAuthor(L"a") &&
 		!ValidAuthor(L"abcdefghijklm") && !ValidAuthor(L"ab_c"), "author ID validation");
 	check(Trim(L"  暴雷　") == L"暴雷" && s.Find(Kind::Author, L"ALICE") == 0 &&
