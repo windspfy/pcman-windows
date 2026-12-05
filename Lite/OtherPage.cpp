@@ -28,6 +28,7 @@ COtherPage::~COtherPage()
 BEGIN_MESSAGE_MAP(COtherPage, CPropertyPage)
 	//{{AFX_MSG_MAP(COtherPage)
 	ON_BN_CLICKED(IDC_SETWAVE, OnSetWave)
+	ON_BN_CLICKED(IDC_AUTOFONT, OnAutoFont)
 	//}}AFX_MSG_MAP
 END_MESSAGE_MAP()
 
@@ -37,6 +38,7 @@ END_MESSAGE_MAP()
 void COtherPage::OnOK()
 {
 	AppConfig.auto_font		= IsDlgButtonChecked(IDC_AUTOFONT);
+	AppConfig.auto_font_aspect = IsDlgButtonChecked(IDC_AUTOFONT_ASPECT);
 	AppConfig.auto_cancelsel = IsDlgButtonChecked(IDC_AUTOCANCELSEL);
 	AppConfig.auto_close	= IsDlgButtonChecked(IDC_AUTOCLOSE);
 	AppConfig.auto_copy		= IsDlgButtonChecked(IDC_AUTOCOPY);
@@ -63,6 +65,11 @@ void COtherPage::OnOK()
 	CPropertyPage::OnOK();
 }
 
+void COtherPage::OnAutoFont()
+{
+	GetDlgItem(IDC_AUTOFONT_ASPECT)->EnableWindow(IsDlgButtonChecked(IDC_AUTOFONT));
+}
+
 void COtherPage::OnSetWave()
 {
 	CFileDialog dlg(TRUE, ".wav", NULL, OFN_HIDEREADONLY | OFN_OVERWRITEPROMPT, LoadString(IDS_WAV_FILTER));
@@ -76,6 +83,8 @@ BOOL COtherPage::OnInitDialog()
 	((CSpinButtonCtrl*)GetDlgItem(IDC_SPINONEPAGE_COL))->SetRange32(40, 200);
 	((CSpinButtonCtrl*)GetDlgItem(IDC_SPINONEPAGE_LINE))->SetRange32(24, 32767);
 	CheckDlgButton(IDC_AUTOFONT		, AppConfig.auto_font);
+	CheckDlgButton(IDC_AUTOFONT_ASPECT, AppConfig.auto_font_aspect);
+	OnAutoFont();
 	CheckDlgButton(IDC_AUTOCANCELSEL, AppConfig.auto_cancelsel);
 	CheckDlgButton(IDC_AUTOCLOSE	, AppConfig.auto_close);
 	CheckDlgButton(IDC_AUTOCOPY		, AppConfig.auto_copy);

@@ -291,20 +291,22 @@ BEGIN
                     IDC_OLD_TEXTOUT,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,8,
                     7,254,10
     CONTROL         "字體大小隨視窗大小動態調整",IDC_AUTOFONT,"Button",
-                    BS_AUTOCHECKBOX | WS_TABSTOP,8,23,120,10
+                    BS_AUTOCHECKBOX | WS_TABSTOP,8,22,120,10
+    CONTROL         "保持原始長寬比例",IDC_AUTOFONT_ASPECT,"Button",
+                    BS_AUTOCHECKBOX | WS_TABSTOP,18,34,96,10
     CONTROL         "沒有連線時按Enter開啟上次連線",
                     IDC_NOCON_ENTER_RECONNECT,"Button",BS_AUTOCHECKBOX | 
                     WS_TABSTOP,132,23,129,10
     CONTROL         "斷線後按Enter重新連線",IDC_ENTER_RECONNECT,"Button",
-                    BS_AUTOCHECKBOX | WS_TABSTOP,8,39,97,10
+                    BS_AUTOCHECKBOX | WS_TABSTOP,8,49,97,10
     CONTROL         "斷線之後自動關閉BBS畫面",IDC_AUTOCLOSE,"Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP,132,39,111,10
     CONTROL         "複製完畢自動取消選取",IDC_AUTOCANCELSEL,"Button",
-                    BS_AUTOCHECKBOX | WS_TABSTOP,8,55,96,10
+                    BS_AUTOCHECKBOX | WS_TABSTOP,8,63,96,10
     CONTROL         "選取文字之後放開滑鼠即自動複製",IDC_AUTOCOPY,"Button",
                     BS_AUTOCHECKBOX | WS_TABSTOP,132,55,136,10
     CONTROL         "連點兩下後自動選取",IDC_DBLCLKSELECT,"Button",
-                    BS_AUTOCHECKBOX | WS_TABSTOP,8,71,88,10
+                    BS_AUTOCHECKBOX | WS_TABSTOP,8,77,88,10
     EDITTEXT        IDC_ONEPAGE_COL,71,120,35,14,ES_AUTOHSCROLL | ES_NUMBER
     CONTROL         "Spin1",IDC_SPINONEPAGE_COL,"msctls_updown32",
                     UDS_SETBUDDYINT | UDS_ALIGNRIGHT | UDS_AUTOBUDDY | 
@@ -826,7 +828,7 @@ BEGIN
     IDS_IDLE_TIMING_HINT    "由程式送出 TIMING-MARK，不模擬按鍵。\n不需填寫字串；請確認站台支援。"
     IDS_IDLE_CUSTOM_HINT    "注意：自訂字串可能干擾操作，PTT 不建議使用。\n留空不傳送任何資料。"
     IDS_IDLE_INTERVAL_ERROR "連線保持間隔請輸入 30～86400 的整數秒數，建議 180～300 秒。"
-    IDS_IDLE_CUSTOM_HELP    "\n\n自訂字串語法：^ 表示 Ctrl，例如 ^M 為 Ctrl+M；\\x 加上兩位十六進位數表示位元組，例如 \\x7f。留空不會傳送 NUL。"
+    IDS_IDLE_CUSTOM_HELP    "\n\n自訂字串語法：^ 表示 Ctrl，例如 ^M 為 Ctrl+M；\\x 加上兩位十六進位數表示位元組，例如 \\x7f。留空不會傳送 NUL。"
     IDS_UNABLE_TO_DEL_KEYMAP "無法刪除，可能此鍵盤對映正在使用中"
     IDS_FREQ_USED_TEXT      "常用文字"
     IDS_HOTKEY              "快速鍵"

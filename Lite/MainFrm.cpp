@@ -1939,6 +1939,7 @@ void CMainFrame::OnToolSymbols()
 void CMainFrame::OnViewConfig()
 {
 	BYTE autofont = AppConfig.auto_font;
+	BYTE autofont_aspect = AppConfig.auto_font_aspect;
 	BYTE tab_button = AppConfig.tab_button;
 	BYTE tab_add_num = AppConfig.tab_add_number;
 
@@ -1964,7 +1965,7 @@ void CMainFrame::OnViewConfig()
 	if (r != IDOK)
 		return;
 
-	if (autofont != AppConfig.auto_font)
+	if (autofont != AppConfig.auto_font || (AppConfig.auto_font && autofont_aspect != AppConfig.auto_font_aspect))
 	{
 		if (AppConfig.auto_font)
 		{

@@ -3100,16 +3100,23 @@ void CTermView::AdjustFont(int cx, int cy)
 	{
 		int x = cx / (cols_per_page / 2);
 		int y = cy / lines_per_page;
-
-//		if(AppConfig.old_textout)
+		if (AppConfig.auto_font_aspect)
+		{
+			int size = min(x, y);
+			if (size % 2)
+				size--;
+			AppConfig.font_info.lfHeight = size;
+			chw = AppConfig.font_info.lfWidth = size / 2;
+		}
+		else
 		{
 			if (x % 2)
 				x--;
 			if (y % 2)
 				y--;
+			AppConfig.font_info.lfHeight = y;
+			chw = AppConfig.font_info.lfWidth = x / 2;
 		}
-		AppConfig.font_info.lfHeight = y;
-		chw = AppConfig.font_info.lfWidth = x / 2;
 		fnt.DeleteObject();
 		fnt.CreateFontIndirect(&AppConfig.font_info);
 

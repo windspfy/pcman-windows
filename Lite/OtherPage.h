@@ -35,6 +35,7 @@ public:
 	// Generated message map functions
 	//{{AFX_MSG(COtherPage)
 	afx_msg void OnSetWave();
+	afx_msg void OnAutoFont();
 	virtual BOOL OnInitDialog();
 	//}}AFX_MSG
 	DECLARE_MESSAGE_MAP()

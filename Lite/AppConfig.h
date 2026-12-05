@@ -134,6 +134,7 @@ public:
 	BYTE nocon_enter_reconnect;
 	BYTE auto_close;
 	BYTE auto_font;
+	BYTE auto_font_aspect;
 	BYTE bbs_close_query;
 	BYTE auto_switch;
 	BYTE flash_window;
@@ -243,6 +244,7 @@ inline void CAppConfig::Default()
 	nocon_enter_reconnect = 1;
 	auto_close = 0;
 	auto_font = 1;
+	auto_font_aspect = 1;
 	bbs_close_query = 1;
 	auto_switch = 0;
 	flash_window = 1;
