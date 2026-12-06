@@ -10,9 +10,15 @@ Unicode true
 OutFile ".\Release\PCMan.exe"
 
 !define PRODUCT_DIR "${PRODUCT_NAME}"
-!define PRODUCT_VERSION "Novus"
+; Version comes from the built PCMan.exe, so Version_Set_Lite.bat is the only place to change it
+!getdllversion "${SRC_DIR}\PCMan.exe" PCMAN_VER_
+!define PRODUCT_VERSION "${PCMAN_VER_1}.${PCMAN_VER_2}.${PCMAN_VER_3}"
+; Shortcut names stay fixed across versions so upgrades overwrite them and uninstall removes them
+!define PRODUCT_SHORTCUT_NAME "${PRODUCT_NAME}"
+; Shortcut name used by older installers, removed on install and uninstall
+!define LEGACY_SHORTCUT_NAME "${PRODUCT_NAME} Novus"
 !define PRODUCT_PUBLISHER "PCMan Team"
-!define PRODUCT_WEB_SITE "https://github.com/pcman-bbs/pcman-windows"
+!define PRODUCT_WEB_SITE "https://github.com/windspfy/pcman-windows"
 !define PRODUCT_DIR_REGKEY "Software\Microsoft\Windows\CurrentVersion\App Paths\PCMan.exe"
 !define PRODUCT_UNINST_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${PRODUCT_NAME}"
 !define PRODUCT_UNINST_ROOT_KEY "HKLM"
@@ -120,9 +126,11 @@ Section SEC01
 
   SetShellVarContext all    ; Install for all users
 
+  Delete "$SMPROGRAMS\${PRODUCT_DIR}\${LEGACY_SHORTCUT_NAME}.lnk"
+  Delete "$DESKTOP\${LEGACY_SHORTCUT_NAME}.lnk"
   CreateDirectory "$SMPROGRAMS\${PRODUCT_DIR}"
-  CreateShortCut "$SMPROGRAMS\${PRODUCT_DIR}\${PRODUCT_NAME} ${PRODUCT_VERSION}.lnk" "$INSTDIR\PCMan.exe"
-  CreateShortCut "$DESKTOP\${PRODUCT_NAME} ${PRODUCT_VERSION}.lnk" "$INSTDIR\PCMan.exe"
+  CreateShortCut "$SMPROGRAMS\${PRODUCT_DIR}\${PRODUCT_SHORTCUT_NAME}.lnk" "$INSTDIR\PCMan.exe"
+  CreateShortCut "$DESKTOP\${PRODUCT_SHORTCUT_NAME}.lnk" "$INSTDIR\PCMan.exe"
 
   StrCmp $LANGUAGE ${LANG_TRADCHINESE} Chi Eng
   Chi:
@@ -203,10 +211,11 @@ Section Uninstall
 
   SetShellVarContext all    ; Install for all users
 
-  Delete "$SMPROGRAMS\${PRODUCT_DIR}\${PRODUCT_NAME} ${PRODUCT_VERSION}.lnk"
+  Delete "$SMPROGRAMS\${PRODUCT_DIR}\${PRODUCT_SHORTCUT_NAME}.lnk"
   RMDir /r "$SMPROGRAMS\${PRODUCT_DIR}"
 
-  Delete "$DESKTOP\${PRODUCT_NAME} ${PRODUCT_VERSION}.lnk"
+  Delete "$DESKTOP\${PRODUCT_SHORTCUT_NAME}.lnk"
+  Delete "$DESKTOP\${LEGACY_SHORTCUT_NAME}.lnk"
 
   RMDir "$INSTDIR"
 
