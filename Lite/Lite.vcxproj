@@ -119,6 +119,13 @@
     <Manifest>
       <AdditionalManifestFiles>..\Resource\PCMan.exe.manifest %(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
+    <PreBuildEvent>
+      <Command>set NoDefaultCurrentDirectoryInExePath=
+pushd "$(ProjectDir).."
+call Version_PreBuildEvent_Lite.bat &gt;nul
+popd</Command>
+      <Message>Generate Lite\Version.h from Version_Set_Lite.bat</Message>
+    </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <Midl>
@@ -168,6 +175,13 @@
     <Manifest>
       <AdditionalManifestFiles>..\Resource\PCMan.exe.manifest %(AdditionalManifestFiles)</AdditionalManifestFiles>
     </Manifest>
+    <PreBuildEvent>
+      <Command>set NoDefaultCurrentDirectoryInExePath=
+pushd "$(ProjectDir).."
+call Version_PreBuildEvent_Lite.bat &gt;nul
+popd</Command>
+      <Message>Generate Lite\Version.h from Version_Set_Lite.bat</Message>
+    </PreBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="..\BuildMenu\BuildMenu.cpp" />

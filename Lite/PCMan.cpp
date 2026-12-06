@@ -12,7 +12,11 @@
 #include "SearchPlugin.h"
 #include "OleImage.h"
 
+// Version.h is generated as UTF-8 without BOM; only its ASCII version macros are used here
+#pragma warning(push)
+#pragma warning(disable: 4819)
 #include "..\Lite\Version.h"
+#pragma warning(pop)
 
 #ifdef _DEBUG
 #define new DEBUG_NEW
@@ -282,7 +286,7 @@ BOOL CAboutDlg::OnInitDialog()
 
 	char buf1[0x100];
 
-	wsprintf(buf1, "%s - %d.%d.%d%s (Novus)",
+	wsprintf(buf1, "%s - %d.%d.%d%s",
 			 Version_InternalNameA, Version_Major, Version_Minor, Version_PatchLevel, Version_Append);
 
 	GetDlgItem(IDC_VERSION)->SetWindowText(buf1);

@@ -1,12 +1,12 @@
 chcp 65001
-SET MajorVersion=9
-SET MinorVersion=5
-SET PatchLevel=0
+SET MajorVersion=2026
+SET MinorVersion=12
+SET PatchLevel=6
 
 SET BuildNumber=0
 SET BuildNumber_Date=
 
-SET VersionAppend=" Beta 3"
+SET VersionAppend=""
 
 SET CompanyName="PCMan\0"
 SET ProductName="PCMan\0"

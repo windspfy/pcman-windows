@@ -7,7 +7,10 @@
 #endif //APSTUDIO_INVOKED
 
 
+// Version.h is generated as UTF-8 (no BOM); read it as UTF-8, then return to the Big5 code page used by Lite.rc
+#pragma code_page(65001)
 #include "..\Lite\Version.h"
+#pragma code_page(950)
 
 /////////////////////////////////////////////////////////////////////////////
 // Add manually edited resources here...
