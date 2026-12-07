@@ -24,6 +24,7 @@
 #include "GeneralPage.h"
 #include "OtherPage.h"
 #include "HyperLinkPage.h"
+#include "ImagePreviewPage.h"
 #include "ConnectPage.h"
 
 #include "ColorConfigDlg.h"
@@ -1952,14 +1953,16 @@ void CMainFrame::OnViewConfig()
 
 	COtherPage page2;
 	CHyperLinkPage page3;
+	CImagePreviewPage page4;
 	page0.m_psp.dwFlags &= ~PSP_HASHELP;
-	page1.m_psp.dwFlags = page2.m_psp.dwFlags = page3.m_psp.dwFlags = page0.m_psp.dwFlags;
+	page1.m_psp.dwFlags = page2.m_psp.dwFlags = page3.m_psp.dwFlags = page4.m_psp.dwFlags = page0.m_psp.dwFlags;
 
 
 	configdlg.AddPage(&page0);
 	configdlg.AddPage(&page1);
 	configdlg.AddPage(&page2);
 	configdlg.AddPage(&page3);
+	configdlg.AddPage(&page4);
 
 	int r = configdlg.DoModal();
 	if (r != IDOK)

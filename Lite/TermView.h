@@ -15,6 +15,7 @@
 #include "addressdlg.h"
 #include "AnsiBar.h"	// Added by ClassView
 #include "Ucs2Conv.h"
+#include "ImagePreview.h"
 #include <afxtempl.h>
 
 /*
@@ -179,6 +180,7 @@ public:
 	afx_msg void OnTimer(UINT nIDEvent);
 	afx_msg void OnLButtonUp(UINT nFlags, CPoint point);
 	afx_msg void OnMouseMove(UINT nFlags, CPoint point);
+	afx_msg void OnMouseLeave();
 	afx_msg void OnContextMenu(CWnd* pWnd, CPoint point);
 	afx_msg void OnPaint();
 	afx_msg void OnSize(UINT nType, int cx, int cy);
@@ -241,6 +243,8 @@ private:
 	}
 
 	CRect TextRect() const;
+	CImagePreview image_preview_;
+	bool tracking_mouse_leave_ = false;
 };
 
 

@@ -15,6 +15,7 @@
 #include "CustomToolBar.h"	// Added by ClassView
 #include "FavMenu.h"	// Added by ClassView
 #include "BBSHyperLink.h"	// Added by ClassView
+#include "ImagePreview.h"
 #include "SiteSettings.h"	// Added by ClassView
 
 #include "ConfigFile.h"
@@ -126,6 +127,9 @@ public:
 //	HyperLink Settings
 	BOOL link_underline;
 	BOOL link_autoswitch;
+	BYTE image_preview;
+	BYTE image_preview_whitelist_only;
+	CString image_preview_trusted_domains;
 
 //	BBS Setttings
 	BYTE auto_cancelsel;
@@ -236,6 +240,9 @@ inline void CAppConfig::Default()
 //	HyperLink Settings
 	link_underline = 1;
 	link_autoswitch = 0;
+	image_preview = 1;
+	image_preview_whitelist_only = 1;
+	image_preview_trusted_domains = CImagePreview::DefaultTrustedDomains();
 
 //	BBS Setttings
 	auto_cancelsel = 1;

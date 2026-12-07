@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
     <ProjectConfiguration Include="Debug|Win32">
@@ -487,6 +487,8 @@ popd</Command>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">MaxSpeed</Optimization>
     </ClCompile>
     <ClCompile Include="Websocket.cpp" />
+    <ClCompile Include="ImagePreview.cpp" />
+    <ClCompile Include="ImagePreviewPage.cpp" />
     <ClCompile Include="WinHttpWebsocket.cpp" />
     <ClCompile Include="WindowState.cpp">
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">Disabled</Optimization>
@@ -588,6 +590,8 @@ popd</Command>
     <ClInclude Include="TriggerList.h" />
     <ClInclude Include="Ucs2Conv.h" />
     <ClInclude Include="Websocket.h" />
+    <ClInclude Include="ImagePreview.h" />
+    <ClInclude Include="ImagePreviewPage.h" />
     <ClInclude Include="WinHttpWebsocket.h" />
     <ClInclude Include="WindowState.h" />
     <ClInclude Include="WinUtils.h" />
