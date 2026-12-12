@@ -86,6 +86,7 @@ public:
 	
 	HMENU CreateSearchMenu();
 	HMENU CreateTranMenu(CString TextContent);
+	int AppendGoogleSearchItem(HMENU menu, const CStringW& selectedText);
 	void LoadAll();
 
 	int MaxTranLength;

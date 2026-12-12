@@ -1026,17 +1026,24 @@ void CTermView::OnContextMenu(CWnd* pWnd, CPoint point)
 	}
 
 	int c = GetMenuItemCount(parent->edit_menu);
+	int appendedCount = 2;
 	AppendMenu(parent->edit_menu, MF_SEPARATOR, 0, NULL);
 	HMENU config = GetSubMenu(parent->main_menu, 2);
 	char str[40];
 	GetMenuString(config, ID_VIEW_FULLSCR, str, sizeof(str), MF_BYCOMMAND);
 	AppendMenu(parent->edit_menu, MF_STRING, ID_VIEW_FULLSCR, str);
+	if (sel.GetLength() > 0)
+	{
+		appendedCount += SearchPluginCollection.AppendGoogleSearchItem(parent->edit_menu, DecodeText(sel));
+	}
 
 	UINT cmd =::TrackPopupMenu(parent->edit_menu, TPM_RETURNCMD | TPM_LEFTALIGN | TPM_RIGHTBUTTON,
 							   point.x, point.y, 0, parent->m_hWnd, NULL);
 
-	RemoveMenu(parent->edit_menu, c, MF_BYPOSITION);
-	RemoveMenu(parent->edit_menu, c, MF_BYPOSITION);
+	while (appendedCount-- > 0)
+	{
+		RemoveMenu(parent->edit_menu, c, MF_BYPOSITION);
+	}
 	if (!contextUrl.IsEmpty())
 	{
 		RemoveMenu(parent->edit_menu, 0, MF_BYPOSITION);
