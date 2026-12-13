@@ -35,6 +35,7 @@
     <ClCompile Include="OscHyperlinkTests.cpp" />
     <ClCompile Include="TerminalCellModelTests.cpp" />
     <ClCompile Include="EncodedTextDecoderTests.cpp" />
+    <ClCompile Include="GoogleSearchTests.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>
