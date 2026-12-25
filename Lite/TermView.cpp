@@ -74,6 +74,7 @@ BEGIN_MESSAGE_MAP(CTermView, CWnd)
 	ON_WM_VSCROLL()
 	ON_WM_TIMER()
 	ON_WM_MOUSEMOVE()
+	ON_WM_MOUSELEAVE()
 	ON_WM_CONTEXTMENU()
 	ON_WM_PAINT()
 	ON_WM_SIZE()
@@ -575,6 +576,7 @@ void CTermView::OnLButtonDblClk(UINT nFlags, CPoint point_In)
 
 void CTermView::OnLButtonDown(UINT nFlags, CPoint point_In)
 {
+	image_preview_.Hide();
 	SetFocus();
 	if (!telnet)
 		return;
@@ -631,6 +633,7 @@ void CTermView::OnLButtonDown(UINT nFlags, CPoint point_In)
 
 void CTermView::OnDestroy()
 {
+	image_preview_.Destroy();
 	KillTimer(ID_MAINTIMER);
 	KillTimer(ID_MOVIETIMER);
 	DestroyCaret();
@@ -640,6 +643,7 @@ void CTermView::OnDestroy()
 
 void CTermView::OnVScroll(UINT nSBCode, UINT nPos, CScrollBar* pScrollBar)
 {
+	image_preview_.Hide();
 	if (!telnet)
 		return;
 	SCROLLINFO info;
@@ -879,6 +883,7 @@ void CTermView::OnMouseMove(UINT nFlags, CPoint point_In)
 
 	if (bsel)
 	{
+		image_preview_.Hide();
 		blight = 1;
 		CRect urc;
 		GetClientRect(urc);
@@ -949,15 +954,32 @@ void CTermView::OnMouseMove(UINT nFlags, CPoint point_In)
 	}
 	else
 	{
-		if (!HyperLinkHitTest(point_In).IsEmpty())
+		CString hover_url = HyperLinkHitTest(point_In);
+		if (!hover_url.IsEmpty())
 		{
 			if (MouseCTL_GetCurrentMouseCursor() == NULL)
 				SetCursor(hand_cursor);
+		}
+		image_preview_.OnHover(m_hWnd, hover_url, point_In,
+			AppConfig.image_preview != 0,
+			AppConfig.image_preview_whitelist_only != 0,
+			AppConfig.image_preview_trusted_domains);
+		if (!tracking_mouse_leave_)
+		{
+			TRACKMOUSEEVENT tme{ sizeof(tme), TME_LEAVE, m_hWnd, 0 };
+			tracking_mouse_leave_ = TrackMouseEvent(&tme) != FALSE;
 		}
 	}
 
 	if (CanUseMouseCTL())
 		MouseCTL_OnMouseMove(m_hWnd, nFlags, point_In);
+}
+
+void CTermView::OnMouseLeave()
+{
+	tracking_mouse_leave_ = false;
+	image_preview_.Hide();
+	CWnd::OnMouseLeave();
 }
 
 void CTermView::OnContextMenu(CWnd* pWnd, CPoint point)
@@ -1084,9 +1106,12 @@ void CTermView::OnPaint()
 		SelectObject(drawdc.m_hDC, h_old);
 		DeleteObject(draw_bmp);
 		drawdc.DeleteDC();
-		return;
 	}
-	DrawScreen(dc);
+	else
+	{
+		DrawScreen(dc);
+	}
+	RefreshImagePreviewAtCursor();
 }
 
 void CTermView::OnSize(UINT nType, int cx, int cy)
@@ -1160,6 +1185,7 @@ void CTermView::OnSetFocus(CWnd* pOldWnd)
 
 void CTermView::OnKillFocus(CWnd* pNewWnd)
 {
+	image_preview_.Hide();
 	DestroyCaret();
 	caret_vis = FALSE;
 	CWnd::OnKillFocus(pNewWnd);
@@ -2151,6 +2177,7 @@ void CTermView::OnSelAllBuf()
 
 BOOL CTermView::OnMouseWheel(UINT nFlags, short zDelta, CPoint point_In)
 {
+	image_preview_.Hide();
 	if (!telnet)
 		return TRUE;
 
@@ -2191,6 +2218,34 @@ BOOL CTermView::OnMouseWheel(UINT nFlags, short zDelta, CPoint point_In)
 	}
 
 	return CWnd::OnMouseWheel(nFlags, zDelta, pt);
+}
+
+void CTermView::RefreshImagePreviewAtCursor()
+{
+	if (!telnet || !AppConfig.image_preview || ::GetFocus() != m_hWnd || ::GetCapture() == m_hWnd)
+	{
+		image_preview_.Hide();
+		return;
+	}
+
+	CPoint pt;
+	if (!::GetCursorPos(&pt))
+	{
+		image_preview_.Hide();
+		return;
+	}
+	ScreenToClient(&pt);
+	if (!TextRect().PtInRect(pt))
+	{
+		image_preview_.Hide();
+		return;
+	}
+
+	CString hover_url = HyperLinkHitTest(pt);
+	image_preview_.OnHover(m_hWnd, hover_url, pt,
+		true,
+		AppConfig.image_preview_whitelist_only != 0,
+		AppConfig.image_preview_trusted_domains);
 }
 
 inline void CTermView::DrawScreen(CDC &dc)

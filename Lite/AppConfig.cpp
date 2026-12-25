@@ -263,6 +263,9 @@ bool CAppConfig::OnDataExchange(bool load)
 //	HyperLink Settings
 	CFG_INT(link_underline)
 	CFG_INT(link_autoswitch)
+	CFG_BYTE(image_preview)
+	CFG_BYTE(image_preview_whitelist_only)
+	CFG_STR(image_preview_trusted_domains)
 
 	END_CFG_SECTION()
 
