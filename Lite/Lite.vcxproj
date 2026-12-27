@@ -17,6 +17,7 @@
     <Keyword>MFCProj</Keyword>
     <WindowsTargetPlatformVersion>10</WindowsTargetPlatformVersion>
     <VcpkgEnableManifest>true</VcpkgEnableManifest>
+    <VcpkgTriplet>x86-windows-static-md</VcpkgTriplet>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
@@ -107,7 +108,7 @@
       </Command>
     </PreLinkEvent>
     <Link>
-      <AdditionalDependencies>wsock32.lib;winmm.lib;Version.lib;Winhttp.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>wsock32.lib;ws2_32.lib;bcrypt.lib;crypt32.lib;winmm.lib;Version.lib;Winhttp.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>$(TargetPath)</OutputFile>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -166,7 +167,7 @@ popd</Command>
       </Command>
     </PreLinkEvent>
     <Link>
-      <AdditionalDependencies>wsock32.lib;winmm.lib;Version.lib;Winhttp.lib;%(AdditionalDependencies)</AdditionalDependencies>
+      <AdditionalDependencies>wsock32.lib;ws2_32.lib;bcrypt.lib;crypt32.lib;winmm.lib;Version.lib;Winhttp.lib;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>$(TargetPath)</OutputFile>
       <SuppressStartupBanner>true</SuppressStartupBanner>
       <ProgramDatabaseFile>.\Release/PCMan.pdb</ProgramDatabaseFile>
@@ -440,6 +441,7 @@ popd</Command>
       <BasicRuntimeChecks Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">EnableFastChecks</BasicRuntimeChecks>
       <Optimization Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">MaxSpeed</Optimization>
     </ClCompile>
+    <ClCompile Include="SshConn.cpp" />
     <ClCompile Include="Websocket.cpp" />
     <ClCompile Include="ImagePreview.cpp" />
     <ClCompile Include="ImagePreviewPage.cpp" />
@@ -541,6 +543,8 @@ popd</Command>
     <ClInclude Include="TermView.h" />
     <ClInclude Include="TriggerList.h" />
     <ClInclude Include="Ucs2Conv.h" />
+    <ClInclude Include="SshConn.h" />
+    <ClInclude Include="SshHelpers.h" />
     <ClInclude Include="Websocket.h" />
     <ClInclude Include="ImagePreview.h" />
     <ClInclude Include="ImagePreviewPage.h" />

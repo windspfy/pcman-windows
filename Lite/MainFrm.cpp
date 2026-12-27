@@ -215,7 +215,8 @@ CString NameFromAddress(const CAddress& address)
 {
 	const CString& protocol = address.Protocol();
 	if (protocol != "telnet" && protocol != "bbs" &&
-		protocol != "ws" && protocol != "wss")
+		protocol != "ws" && protocol != "wss" &&
+		protocol != "ssh")
 		return address.URL();  // Non-BBS. Show full URL.
 
 	if (address.Port() != address.DefaultPort())
@@ -753,7 +754,8 @@ void CMainFrame::OnNewConnectionAds(LPCTSTR cmdline)
 	if (protocol == "telnet" ||
 		protocol == "bbs" ||
 		protocol == "ws" ||
-		protocol == "wss")
+		protocol == "wss" ||
+		protocol == "ssh")
 	{
 		// BBS.
 	}

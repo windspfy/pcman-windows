@@ -105,6 +105,7 @@ public:
     int first_line = 0, last_line = 1, scr_top = 0, scr_bottom = 1;
     BYTE saved_attr = 7;
     bool insert_mode = false, is_getting_article = false;
+    bool IsTelnetConn() const { return true; }
     void OnText(bool fromNetwork = false);
     void ProcessAnsiEscapeSequence();
     void CheckSynchronizedOutputTimeout() {}

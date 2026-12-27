@@ -230,12 +230,14 @@ public:
 	bool HasSocket() const { return tcp_socket.operator bool(); }
 	SOCKET GetSocket() const { return tcp_socket->GetSocket(); }
 	bool IsSecureConn() const { return conn_io && conn_io->IsSecure(); }
+	bool IsTelnetConn() const { return !conn_io || conn_io->IsTelnet(); }
 	void OnSocket(WPARAM wparam, LPARAM lparam);
 	int Close();
 	int Shutdown();
 	void HandleConnEvent(std::unique_ptr<CConnEvent> event);
 	void Connect(sockaddr* addr, int len);
 	void ConnectWebsocket();
+	void ConnectSsh();
 	BOOL Create();
 	int SendString(LPCTSTR str);
 	void LocalEcho(void* str, int len);

@@ -80,6 +80,7 @@ public:
 	void SendNaws() { ++naws; }
 	void OnIAC();
 	void ProcessData(int len);
+	bool IsTelnetConn() const { return true; }
 	bool source_limit_stopped = false;
 	int Send(const void* bytes, int count);
 	void OnText(bool = false)

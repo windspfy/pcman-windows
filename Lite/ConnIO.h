@@ -12,6 +12,9 @@ public:
 	virtual void Close() = 0;
 
 	virtual bool IsSecure() const { return false; }
+	virtual bool IsTelnet() const { return true; }
+	virtual void Resize(int cols, int rows) {}
+	virtual bool SendKeepAlive() { return false; }
 	virtual std::string Description() const { return ""; }
 };
 

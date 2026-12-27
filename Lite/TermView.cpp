@@ -722,7 +722,10 @@ void CTermView::OnTimer(UINT nIDEvent)
 				{
 					const char* host = item->address.IsValid() ? LPCTSTR(item->address.Server()) : "";
 					if (KeepAlive::UseTimingMark(item->site_settings.idle_mode, host))
-						item->Send(KeepAlive::Request, sizeof(KeepAlive::Request));
+					{
+						if (!item->conn_io || !item->conn_io->SendKeepAlive())
+							item->Send(KeepAlive::Request, sizeof(KeepAlive::Request));
+					}
 					else
 					{
 						CString idlestr = UnescapeControlChars(item->site_settings.idle_str);
@@ -2133,6 +2136,10 @@ void CTermView::ConnectSocket(CTelnetConn *new_telnet)
 			 protocol == "wss")
 	{
 		new_telnet->ConnectWebsocket();
+	}
+	else if (protocol == "ssh")
+	{
+		new_telnet->ConnectSsh();
 	}
 }
 

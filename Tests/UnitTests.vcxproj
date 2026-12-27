@@ -38,6 +38,7 @@
     <ClCompile Include="ImagePreviewTests.cpp" />
     <ClCompile Include="..\Lite\ImagePreview.cpp" />
     <ClCompile Include="GoogleSearchTests.cpp" />
+    <ClCompile Include="SshHelpersTests.cpp" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

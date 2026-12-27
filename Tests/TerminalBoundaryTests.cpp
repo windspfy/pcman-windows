@@ -107,6 +107,7 @@ public:
     char ansi_param[64] = {};
     char* pansi_param = ansi_param;
     bool insert_mode = false, is_getting_article = false, is_ansi_editor = false, is_telnet = true;
+    bool IsTelnetConn() const { return true; }
     unsigned int sends = 0;
     bool is_disconnected = false;
     std::string reply;

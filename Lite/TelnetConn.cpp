@@ -15,6 +15,8 @@
 #include "WindowsTerminalRowDecoder.h"
 extern CUcs2Conv g_ucs2conv;
 #include "Websocket.h"
+#include "SshConn.h"
+#include "SshHelpers.h"
 
 #include <mmsystem.h>
 
@@ -203,6 +205,25 @@ void CTelnetConn::ConnectWebsocket()
 	auto delegate = std::make_shared<CWindowMessageConnEventDelegate>(
 		view->m_hWnd, WM_CONN_EVENT, GetConnectionID());
 	conn_io = CreateWebsocket(address, delegate);
+	conn_io->Connect();
+}
+
+void CTelnetConn::ConnectSsh()
+{
+	auto delegate = std::make_shared<CWindowMessageConnEventDelegate>(
+		view->m_hWnd, WM_CONN_EVENT, GetConnectionID());
+	SshConnectOptions options;
+	options.address = address;
+	options.username = SshHelpers::ResolveUsername(
+		std::string(LPCTSTR(address.User())),
+		view ? view->GetCodePage() : 950u);
+	options.term_type = SshHelpers::NormalizeTermType(
+		std::string(LPCTSTR(site_settings.termtype)));
+	options.cols = site_settings.cols_per_page > 0 ? site_settings.cols_per_page : 80;
+	options.rows = site_settings.lines_per_page > 0 ? site_settings.lines_per_page : 24;
+	options.known_hosts_path = std::string(LPCTSTR(ConfigPath)) + "ssh_known_hosts";
+	options.parent_hwnd = view ? view->m_hWnd : nullptr;
+	conn_io = CreateSshConn(options, delegate);
 	conn_io->Connect();
 }
 
@@ -670,7 +691,7 @@ void CTelnetConn::OnText(bool fromNetwork)
 	if (pending_big5 && view->GetCodePage() != 950) FinishReceivedText();
 	while (buf < last_byte && !source_limit_stopped)
 	{
-		if (*buf == IAC)
+		if (fromNetwork && IsTelnetConn() && *buf == IAC)
 		{
 			buf--;
 			break;
@@ -1404,6 +1425,12 @@ void CTelnetConn::CreateBuffer()
 inline void CTelnetConn::ProcessData(int len)
 {
 	last_byte = buffer + len;
+	if (!IsTelnetConn())
+	{
+		buf = buffer;
+		OnText(true);
+		return;
+	}
 	for (buf = buffer; buf < last_byte && !source_limit_stopped; buf++)
 	{
 		if (*((BYTE*)ansi_param) == IAC)
@@ -2530,6 +2557,11 @@ void CTelnetConn::SendMacroString(CString str)
 
 void CTelnetConn::SendNaws()
 {
+	if (conn_io && !conn_io->IsTelnet())
+	{
+		conn_io->Resize(site_settings.cols_per_page, site_settings.lines_per_page);
+		return;
+	}
 	BYTE naws[] = {IAC, SB, NAWS, 0, 80, 0, 24, IAC, SE};
 	naws[3] = HIBYTE(site_settings.cols_per_page);
 	naws[4] = LOBYTE(site_settings.cols_per_page);
