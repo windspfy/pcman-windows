@@ -1,14 +1,14 @@
-ㄏ//Generated from Version_Create.bat "Version_Set_Lite.bat" 
+//Generated from Version_Create.bat "Version_Set_Lite.bat" 
 // 
 #define FILEVER            2026,12,27,0 
 #define FILEVER_STRA       "2026,12,27,0\0" 
-#define FILEVER_DOT_STRA       "2026.12.20.0\0" 
-#define FILEVER_DOT_STRW       L"2026.12.20.0\0" 
+#define FILEVER_DOT_STRA       "2026.12.27.0\0" 
+#define FILEVER_DOT_STRW       L"2026.12.27.0\0" 
 // 
 #define PRODUCTVER         2026,12,27,0 
 #define PRODUCTVER_STRA    "2026,12,27,0\0" 
-#define PRODUCTVER_DOT_STRA    "2026.12.20.0\0" 
-#define PRODUCTVER_DOT_STRW    L"2026.12.20.0\0" 
+#define PRODUCTVER_DOT_STRA    "2026.12.27.0\0" 
+#define PRODUCTVER_DOT_STRW    L"2026.12.27.0\0" 
 // 
 #define Version_Major 2026 
 #define Version_Minor 12 
