@@ -1,7 +1,7 @@
 chcp 65001
 SET MajorVersion=2026
 SET MinorVersion=12
-SET PatchLevel=20
+SET PatchLevel=27
 
 SET BuildNumber=0
 SET BuildNumber_Date=
